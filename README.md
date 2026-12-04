@@ -9,7 +9,7 @@ Website **likke.de** (LIKKE). Getrennt vom LIKKE Studio (Repo `likke-studio`).
 
 ## Automatischer Upload
 
-Sobald eine Änderung an `website/` auf `main` landet, lädt GitHub sie per SFTP zu Strato hoch.
+Sobald eine Änderung an `website/` auf `main` landet, lädt GitHub sie per SFTP zu Strato hoch, in den Ordner `likke-de/`. Die Domain likke.de zeigt bei Strato (Domainverwaltung → Umleitung → Intern) auf dieses Verzeichnis.
 Es wird nur hochgeladen und überschrieben, auf dem Server wird nichts gelöscht.
 Manuell starten: Reiter **Actions** → „Website zu Strato“ → **Run workflow**.
 
