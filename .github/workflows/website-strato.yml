@@ -1,15 +1,16 @@
-# Lädt den Ordner website/ per SFTP auf den Strato-Webspace (likke.de).
+# Lädt den Ordner website/ per SFTP in den Ordner likke-de/ auf dem Strato-Webspace.
+# Strato verlangt für die Domain ein Unterverzeichnis: likke.de zeigt auf /likke-de.
 # Läuft automatisch, wenn sich website/ auf main ändert, oder per Hand
 # (Actions → "Website zu Strato" → Run workflow).
 # Zugangsdaten stehen nur als Secrets im Repository:
-#   SFTP_SERVER (ssh.strato.de), SFTP_USER, SFTP_PASSWORD
+#   SFTP_SERVER (z. B. 5021903460.ssh.w2.strato.hosting), SFTP_USER, SFTP_PASSWORD
 # Es wird nur hochgeladen und überschrieben, nie etwas auf dem Server gelöscht.
 name: Website zu Strato
 
 on:
   push:
     branches: [main]
-    paths: ['website/**']
+    paths: ['website/**', '.github/workflows/website-strato.yml']
   workflow_dispatch:
 
 concurrency:
@@ -32,7 +33,7 @@ jobs:
           test -n "$SFTP_SERVER" && test -n "$SFTP_USER" && test -n "$SFTP_PASSWORD" || { echo "Secrets fehlen"; exit 1; }
           lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 20; \
             open -u \"$SFTP_USER\",\"$SFTP_PASSWORD\" sftp://$SFTP_SERVER; \
-            mirror -R --verbose --no-perms website/ ./; ls; bye"
+            mkdir -p -f likke-de; mirror -R --verbose --no-perms website/ likke-de/; ls likke-de; bye"
       - name: Prüfen
         run: |
           sleep 5
