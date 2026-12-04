@@ -1,0 +1,42 @@
+# Lädt den Ordner website/ per SFTP auf den Strato-Webspace (likke.de).
+# Läuft automatisch, wenn sich website/ auf main ändert, oder per Hand
+# (Actions → "Website zu Strato" → Run workflow).
+# Zugangsdaten stehen nur als Secrets im Repository:
+#   SFTP_SERVER (ssh.strato.de), SFTP_USER, SFTP_PASSWORD
+# Es wird nur hochgeladen und überschrieben, nie etwas auf dem Server gelöscht.
+name: Website zu Strato
+
+on:
+  push:
+    branches: [main]
+    paths: ['website/**']
+  workflow_dispatch:
+
+concurrency:
+  group: website-strato
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Hochladen
+        env:
+          SFTP_SERVER: ${{ secrets.SFTP_SERVER }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          test -n "$SFTP_SERVER" && test -n "$SFTP_USER" && test -n "$SFTP_PASSWORD" || { echo "Secrets fehlen"; exit 1; }
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 20; \
+            open -u \"$SFTP_USER\",\"$SFTP_PASSWORD\" sftp://$SFTP_SERVER; \
+            mirror -R --verbose --no-perms website/ ./; ls; bye"
+      - name: Prüfen
+        run: |
+          sleep 5
+          for p in "" impressum.html datenschutz.html assets/likke-cs.css; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://likke.de/$p")
+            echo "https://likke.de/$p -> $code"
+          done
